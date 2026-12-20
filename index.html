@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Indirapuram Drive</title>
-<meta name="claude:search" content="A top-down driving game for kids set in a made-up map of Indirapuram. Pick a car, sports car, taxi, auto-rickshaw or DPS school bus, choose a driver such as a girl, boy, mom or grandpa, then drive around the streets, dodge traffic, collect stars and reach landmarks like malls, parks and the school. Bright cartoon style with keyboard and touch controls. Visit new places like Dr. Detail Car Studio, Olive County society, Judge Colony bungalows, Swarn Jayanti Park, Vaishali Metro Station, a petrol pump, police and fire stations, Mother Dairy, a temple and Decathlon, with traffic lights, pedestrians, cows and a realistic 4-lane main road. People cross the road, and they jump out of the way and run to the footpath when a car comes close, with a friendly Eek! or Hey!. Be careful near people and let them cross to earn stars. The DPS bus does a longer trip with three bus stops, picking up waiting kids before the school. Traffic clears automatically if you get stuck. Works on phones, tablets and laptops. Similar to a mini Crazy Taxi or Pocket City for children.">
+<meta name="claude:search" content="A top-down driving game for kids set in a made-up map of Indirapuram. Pick a car, sports car, taxi, auto-rickshaw or DPS school bus, choose a driver such as a girl, boy, mom or grandpa, then drive around the streets, dodge traffic, collect stars and reach landmarks like malls, parks and the school. Bright cartoon style with keyboard and touch controls. Visit new places like Dr. Detail Car Studio, Olive County society, Judge Colony bungalows, Swarn Jayanti Park, Vaishali Metro Station, a petrol pump, police and fire stations, Mother Dairy, a temple and Decathlon, with traffic lights, pedestrians, cows and a realistic 4-lane main road. People cross the road, and they jump out of the way and run to the footpath when a car comes close, with a friendly Eek! or Hey!. Be careful near people and let them cross to earn stars. Choose the Zomato food-delivery bike to pick up hot pizza, biryani or ice-cream from a restaurant and deliver it to happy customers before the friendly timer runs out. The DPS bus does a longer trip with three bus stops, picking up waiting kids before the school. Traffic clears automatically if you get stuck. Works on phones, tablets and laptops. Similar to a mini Crazy Taxi or Pocket City for children.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -99,6 +99,7 @@ body.touch #touch{display:block}body.touch #speed{display:none}
   #who{padding:3px 8px 3px 3px;gap:6px;border-width:3px;border-radius:12px}
   #who canvas{width:34px;height:34px;border-width:2px}
   #who b{display:none}#who span{font-size:12px}#who em{font-size:17px}
+  #zLine,#kidsLine{font-size:0!important}#who #hudOrder{font-size:15px!important;display:inline-block!important;max-width:22px;overflow:hidden;white-space:nowrap;vertical-align:bottom}#hudKids{font-size:15px!important}#kidsLine::before{content:"Kids ";font-size:12px}
   #mission{padding:3px 10px;border-width:3px;border-radius:12px;max-width:calc(100vw - 230px)}
   #mission small{display:none}#mText{font-size:12.5px}#mDist{font-size:13px}
   #mini{width:84px}
@@ -172,8 +173,8 @@ body.touch #touch{display:block}body.touch #speed{display:none}
 
 <div id="game" hidden>
   <canvas id="cv"></canvas>
-  <div class="hud" id="who"><canvas id="hudFace" width="104" height="104"></canvas><div><b id="hudName">Driver</b><span>Stars <em id="hudStars">0</em></span><span id="kidsLine" style="display:none;font-size:13px;font-weight:800">Kids on bus: <b id="hudKids" style="display:inline;font-size:15px;color:#d6336c">0</b></span></div></div>
-  <div class="hud" id="mission"><small id="mKind">Mission</small><span id="mText"></span><span id="mDist"></span></div>
+  <div class="hud" id="who"><canvas id="hudFace" width="104" height="104"></canvas><div><b id="hudName">Driver</b><span>Stars <em id="hudStars">0</em></span><span id="zLine" style="display:none;font-size:13px;font-weight:800">Order: <b id="hudOrder" style="display:inline;font-size:14px;color:#c1121f"></b></span><span id="kidsLine" style="display:none;font-size:13px;font-weight:800">Kids on bus: <b id="hudKids" style="display:inline;font-size:15px;color:#d6336c">0</b></span></div></div>
+  <div class="hud" id="mission"><small id="mKind">Mission</small><span id="mText"></span><span id="mDist"></span><div id="zBar" style="display:none;height:9px;margin-top:4px;border-radius:6px;background:#e8dfc0;border:2px solid #1d2b44;overflow:hidden"><i id="zFill" style="display:block;height:100%;width:100%;background:#2fbf71"></i></div></div>
   <div class="hud" id="side"><canvas id="mini" width="380" height="320"></canvas>
     <div class="mini-btns"><button type="button" id="muteBtn">Sound on</button><button type="button" id="garageBtn">Garage</button></div></div>
   <div class="hud" id="speed"><b id="spd">0</b> km/h</div>
@@ -233,9 +234,11 @@ const PLACES={
  '5,2':{name:'Decathlon',kind:'sports'},
  '2,3':{name:'Dr. Detail Car Studio',kind:'carstudio'},
  '0,4':{name:'Olive County',kind:'society'},
- '1,5':{name:'Judge Colony',kind:'colony'}
+ '1,5':{name:'Judge Colony',kind:'colony'},
+ '4,2':{name:'Dhaba Junction',kind:'dhaba'},
+ '0,3':{name:'Pizza Corner',kind:'pizza'}
 };
-const FUN={school:'Learning is fun!',school2:'Learning is fun!',mall:'Shops, snacks and movies!',towers:'Lots of families live up high!',habitat:'A place to meet and play!',park:'Time to play and run!',bigpark:'Ducks, swings and a lovely lake!',market:'So many yummy things to buy!',icecream:'Yum! Ice-cream time!',hospital:'Doctors help everyone feel better!',college:'Big kids study here!',highrise:'Tall buildings, lots of friends!',metro:'Choo choo! The metro zooms above!',petrol:'Cars drink petrol to go!',police:'Police keep everyone safe!',fire:'Firefighters keep everyone safe!',dairy:'Fresh milk for breakfast!',temple:'A calm, pretty place!',sports:'Let\'s play some sports!',hindon:'Cars zoom high up on the bridge!',carstudio:'Scrub-a-dub! Cars get shiny here!',society:'So many friends live here!',colony:'Big houses with pretty gardens!'};
+const FUN={school:'Learning is fun!',school2:'Learning is fun!',mall:'Shops, snacks and movies!',towers:'Lots of families live up high!',habitat:'A place to meet and play!',park:'Time to play and run!',bigpark:'Ducks, swings and a lovely lake!',market:'So many yummy things to buy!',icecream:'Yum! Ice-cream time!',hospital:'Doctors help everyone feel better!',college:'Big kids study here!',highrise:'Tall buildings, lots of friends!',metro:'Choo choo! The metro zooms above!',petrol:'Cars drink petrol to go!',police:'Police keep everyone safe!',fire:'Firefighters keep everyone safe!',dairy:'Fresh milk for breakfast!',temple:'A calm, pretty place!',sports:'Let\'s play some sports!',hindon:'Cars zoom high up on the bridge!',carstudio:'Scrub-a-dub! Cars get shiny here!',society:'So many friends live here!',colony:'Big houses with pretty gardens!',dhaba:'Hot rotis and yummy dal!',pizza:'Cheesy, hot pizza!'};
 const STOPS=[[1,2,'Vaibhav Khand'],[5,2,'Nyay Khand'],[2,5,'Abhay Khand'],[4,3,'Ahinsa Khand'],[2,0,'Niti Khand'],[6,5,'Shakti Khand'],[0,4,'Olive County'],[1,5,'Judge Colony'],[1,1,'Shipra Mall'],[3,4,'Gyan Khand']];
 const TCOL=['#9fb8cc','#d8a5a5','#b7c9a8','#c9b8dd','#e0c58f'];
 const PAL=['#e8c9a0','#d98f7c','#a9c7d8','#c9d99a','#e6b8c8','#d9d2c3','#f0d58c','#b9a9d6'];
@@ -296,7 +299,8 @@ const VEH={
  taxi:{label:'Taxi',w:36,l:64,acc:170,max:250,turn:2.8,pts:[-14,14]},
  auto:{label:'Auto',w:30,l:48,acc:150,max:220,turn:3.3,pts:[-9,9]},
  bus:{label:'DPS Bus J2F',w:46,l:116,acc:110,max:190,turn:2.0,pts:[-40,0,40]},
- bike:{label:'Bike',w:16,l:36,acc:200,max:300,turn:3.4,pts:[-8,8],ai:true}
+ bike:{label:'Bike',w:16,l:36,acc:200,max:300,turn:3.4,pts:[-8,8],ai:true},
+ zomato:{label:'Zomato Bike',w:20,l:44,acc:235,max:340,turn:3.6,pts:[-10,10]}
 };
 const DRIVERS=[
  {id:'girl',label:'Girl',skin:'#f2c9a0',hair:'#2a1a14',style:'pigtails',acc:'#ff5c8a',def:'Champ'},
@@ -346,6 +350,7 @@ function wheelPair(g,hw,y,len){
   g.fillStyle='#b9bfca';rr(g,-hw-3,y-len*.22,2,len*.44,1);g.fill();rr(g,hw+1,y-len*.22,2,len*.44,1);g.fill();
 }
 function lamps(g,type,hw,hl,brake,fx){
+  if(type==='zomato')type='bike';
   g.fillStyle='#fffbc2';const hy=-hl+(type==='auto'?7:3.5);
   if(type==='bike'){circ(g,0,-hl+2,2.6);g.fill();}else if(type!=='auto'){circ(g,-hw*.62,hy,3.6);g.fill();circ(g,hw*.62,hy,3.6);g.fill();g.fillStyle='rgba(255,255,200,.2)';circ(g,-hw*.62,hy-4,7);g.fill();circ(g,hw*.62,hy-4,7);g.fill();}else{circ(g,0,-hl+3,3.4);g.fill();}
   g.fillStyle=brake?'#ff1e1e':'#8f1a1a';
@@ -378,6 +383,23 @@ function drawVehicle(g,type,color,drv,brake,code,fx){
     g.fillStyle='#2a2f3a';rr(g,-hw-4,-hl+16,4,3,1);g.fill();rr(g,hw,-hl+16,4,3,1);g.fill();
   }else if(type==='bike'){
     g.fillStyle='#161a22';rr(g,-2.5,-hl,5,l,2.5);g.fill();g.fillStyle=color;rr(g,-4.5,-hl*.35,9,hl*.9,4);g.fill();g.fillStyle='rgba(255,255,255,.35)';rr(g,-3,-hl*.3,2,hl*.7,1);g.fill();g.fillStyle='#111';g.fillRect(-hw,-hl*.45,w,2.5);
+  }else if(type==='zomato'){
+    const ZR='#e23744';
+    g.fillStyle='#161a22';rr(g,-2.8,-hl,5.6,11,2.8);g.fill();rr(g,-3.2,hl-12,6.4,11,3);g.fill();
+    g.fillStyle='#b9bfca';rr(g,-.6,-hl+2,1.2,7,.6);g.fill();
+    g.fillStyle=bodyGrad(g,color,5.5);rr(g,-5.6,-hl+7,11.2,l*.56,5);g.fill();g.strokeStyle=shade(color.length===7?color:'#888888',-70);g.lineWidth=1.2;g.stroke();
+    g.fillStyle='rgba(255,255,255,.35)';rr(g,-4,-hl+9,2,12,1);g.fill();
+    g.fillStyle='#2b2f3a';rr(g,-4.5,-hl+5.5,9,6,3);g.fill();
+    g.strokeStyle='#222';g.lineWidth=1;g.beginPath();g.moveTo(-5.5,-hl+10);g.lineTo(-8,-hl+5);g.moveTo(5.5,-hl+10);g.lineTo(8,-hl+5);g.stroke();
+    g.fillStyle='#cfe8ff';circ(g,-8,-hl+4.5,2);g.fill();circ(g,8,-hl+4.5,2);g.fill();g.strokeStyle='#222';g.lineWidth=.8;circ(g,-8,-hl+4.5,2);g.stroke();circ(g,8,-hl+4.5,2);g.stroke();
+    g.fillStyle='#111';rr(g,-hw+.5,-hl+10,w-1,2.8,1.4);g.fill();
+    g.strokeStyle=ZR;g.lineWidth=3.2;g.lineCap='round';g.beginPath();g.moveTo(-5.5,-.5);g.lineTo(-hw+2.5,-hl+11.5);g.moveTo(5.5,-.5);g.lineTo(hw-2.5,-hl+11.5);g.stroke();g.lineCap='butt';
+    const sk=drv?drv.skin:'#e9b98f';g.fillStyle=sk;circ(g,-hw+2.5,-hl+11.5,1.7);g.fill();circ(g,hw-2.5,-hl+11.5,1.7);g.fill();
+    g.fillStyle=ZR;g.beginPath();g.ellipse(0,1.5,7,5.2,0,0,TAU);g.fill();
+    g.fillStyle='rgba(0,0,0,.28)';rr(g,-hw+.5,hl-17.5,w+1,18,3);g.fill();
+    g.fillStyle=ZR;rr(g,-hw-1,hl-19.5,w+2,18,2.8);g.fill();g.strokeStyle='#a8162a';g.lineWidth=1.3;g.stroke();
+    g.fillStyle='rgba(255,255,255,.22)';rr(g,-hw,hl-18.5,w,3,1.5);g.fill();
+    g.fillStyle='#fff';g.font='900 5.4px Nunito,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('zomato',0,hl-8.5);
   }else if(type==='auto'){
     g.fillStyle='#161a22';rr(g,-3,-hl-3,6,10,2);g.fill();rr(g,-hw-2,hl*.45,5,12,2);g.fill();rr(g,hw-3,hl*.45,5,12,2);g.fill();
     g.fillStyle='#b9bfca';rr(g,-hw-2,hl*.45+3,1.6,6,1);g.fill();rr(g,hw+1.4,hl*.45+3,1.6,6,1);g.fill();
@@ -406,6 +428,7 @@ function drawVehicle(g,type,color,drv,brake,code,fx){
   if(drv){
     if(type==='bus')drawHeadTop(g,dx,-hl+27,7.5,drv);
     else if(type==='auto')drawHeadTop(g,0,-hl*.3,7,drv);
+    else if(type==='zomato'){drawHeadTop(g,0,-4,5.6,drv);g.fillStyle='#e23744';g.beginPath();g.arc(0,-4,6.3,0,Math.PI);g.fill();g.strokeStyle='#e23744';g.lineWidth=1.6;circ(g,0,-4,6.2);g.stroke();g.fillStyle='rgba(255,255,255,.5)';circ(g,-2.4,-.8,1.2);g.fill();}
     else if(type==='bike'){drawHeadTop(g,0,-1,5.5,drv);g.fillStyle=color;circ(g,0,-1,5.8);g.fill();g.fillStyle='rgba(255,255,255,.4)';circ(g,-1.5,-2.5,2);g.fill();}
     else drawHeadTop(g,dx,-l*.02+ (type==='taxi'?8:0),7.5,drv);
   }
@@ -457,6 +480,7 @@ function honk(){
   const t=G&&G.p.type;
   if(t==='auto'){tone(740,.12,'square',.08);tone(740,.12,'square',.08,.18);}
   else if(t==='bus'){tone(196,.55,'sawtooth',.09);tone(247,.55,'sawtooth',.09);}
+  else if(t==='zomato'){tone(1250,.09,'square',.06);tone(1250,.09,'square',.06,.15);}
   else {tone(392,.3,'square',.07);tone(494,.3,'square',.07);}
   if(G)G.honkT=.4;
 }
@@ -508,7 +532,7 @@ function newAI(init){
   ({ix,iy,d,lane,x,y}=best);
   const jx=ix+d[0],jy=iy+d[1];
   return{type,code:BUSCODES[(Math.random()*BUSCODES.length)|0],color:COLORS[(Math.random()*COLORS.length)|0],drv:DRIVERS[(Math.random()*DRIVERS.length)|0],
-    x,y,a:Math.atan2(d[0],-d[1]),v:0,jx,jy,d,nd:pickDir(jx,jy,d),lane,pause:0,blockT:0,stopT:0,hitT:0,pw:0,pig:0,alpha:1,dying:false,redNear:false,
+    x,y,a:Math.atan2(d[0],-d[1]),v:0,jx,jy,d,nd:pickDir(jx,jy,d),lane,pause:0,blockT:0,stopT:0,hitT:0,pw:0,pig:0,zom:type==='bike'&&Math.random()<.45,alpha:1,dying:false,redNear:false,
     cruise:(type==='bike'?95:type==='bus'?60:66)+Math.random()*40};
 }
 function respawn(a){Object.assign(a,newAI(false))}
@@ -523,7 +547,7 @@ function startGame(){
   const drv=DRIVERS.find(d=>d.id===sel.drv);
   G={p:{x:roadX(3),y:roadY(3),a:Math.PI/2,v:0,type:sel.veh,color:sel.color,drv,brake:false},
      easy:sel.easy,name:(sel.name.trim()||drv.def),stars:0,kids:0,delivered:0,ai:[],starsL:[],parts:[],mission:null,lastPlace:null,phase:'go',honkT:0,t:0,
-     cam:{x:roadX(3),y:roadY(3)},bumpT:0,bumpCd:0,snap:null,prog:{x:roadX(3),y:roadY(3),t:0},wedge:0,elev:[],peds:[],xw:[],trainT:0,rp:[],pedBumps:0,pbCd:0,bumpTimes:[],careCd:0,niceCd:0,board:[],pops:[],trip:null};
+     cam:{x:roadX(3),y:roadY(3)},bumpT:0,bumpCd:0,snap:null,prog:{x:roadX(3),y:roadY(3),t:0},wedge:0,elev:[],peds:[],xw:[],trainT:0,rp:[],pedBumps:0,pbCd:0,bumpTimes:[],careCd:0,niceCd:0,board:[],pops:[],trip:null,zom:null,zwave:null};
   resize();
   for(let i=0;i<38;i++)G.ai.push(newAI(true));
   for(let i=0;i<34;i++)G.starsL.push(spawnStar());
@@ -536,6 +560,16 @@ function startGame(){
   toast('Let\'s drive, '+G.name+'!');
 }
 function toGarage(){running=false;if(engG)engG.gain.value=0;$('game').hidden=true;$('menu').hidden=false;for(const k in keys)keys[k]=0}
+const FOODS={icecream:['\u{1F366}','ice-cream'],market:['\u{1F95F}','samosas'],mall:['\u{1F354}','burgers'],habitat:['\u{1F958}','biryani'],dhaba:['\u{1F35B}','dal-roti thali'],pizza:['\u{1F355}','hot pizza']};
+function newOrder(){
+  const p=G.p,rests=places.filter(x=>FOODS[x.kind]&&x!==(G.zom&&G.zom.rest));
+  const rest=rests[(Math.random()*rests.length)|0];
+  let custs=places.filter(x=>['society','colony','highrise','towers'].includes(x.kind)&&Math.hypot(x.x-rest.x,x.y-rest.y)>=900);
+  if(!custs.length)custs=places.filter(x=>['society','colony','highrise','towers'].includes(x.kind)).sort((a,b)=>Math.hypot(b.x-rest.x,b.y-rest.y)-Math.hypot(a.x-rest.x,a.y-rest.y)).slice(0,2);
+  const cust=custs[(Math.random()*custs.length)|0],f=FOODS[rest.kind];
+  G.zom={phase:'pick',rest,cust,icon:f[0],food:f[1],tLeft:0,tTot:0,onTime:true};
+  G.mission=rest;
+}
 function perms(a){if(a.length<2)return[a];const o=[];a.forEach((x,i)=>perms(a.filter((_,j)=>j!==i)).forEach(r=>o.push([x].concat(r))));return o}
 function newTrip(){
   const p=G.p,sch=places.find(x=>x.kind==='school'),want=VH<430?2:3,ds=s=>Math.hypot(s.x-sch.x,s.y-sch.y);
@@ -551,7 +585,14 @@ function newTrip(){
   G.trip={stops:best,idx:0,start:G.stars};G.phase='toStop';G.kids=0;G.mission=best[0];
 }
 function missionUI(){
-  const m=G.mission,p=G.p;
+  const m=G.mission,p=G.p,z=G.zom;
+  $('zLine').style.display=p.type==='zomato'&&z&&z.phase==='drop'?'block':'none';
+  if(z)$('hudOrder').textContent=z.icon+' '+z.food.replace(/^./,c=>c.toUpperCase());
+  $('zBar').style.display=p.type==='zomato'&&z&&z.phase==='drop'?'block':'none';
+  if(p.type==='zomato'&&z){
+    $('mKind').textContent='Zomato order';
+    $('mText').textContent=z.phase==='pick'?'Pick up the order at '+z.rest.name:'Deliver '+z.food+' to '+z.cust.name;
+  }else
   if(p.type==='bus'&&G.trip){
     $('mKind').textContent='Bus trip';
     $('mText').textContent=G.phase==='toStop'?'Stop '+(G.trip.idx+1)+' of '+G.trip.stops.length+': '+m.short:'Take the children to DPS Indirapuram';
@@ -560,7 +601,8 @@ function missionUI(){
 }
 function nextMission(){
   const p=G.p;
-  if(p.type==='bus'){
+  if(p.type==='zomato')newOrder();
+  else if(p.type==='bus'){
     if(G.phase==='toSchool'){G.mission=places.find(x=>x.kind==='school');}
     else newTrip();
   }else{
@@ -571,6 +613,16 @@ function nextMission(){
 function arrive(){
   const m=G.mission,p=G.p;
   confetti(m.x,m.y);fanfare();
+  if(p.type==='zomato'&&G.zom){
+    const z=G.zom;
+    if(z.phase==='pick'){z.phase='drop';G.mission=z.cust;z.tTot=z.tLeft=Math.hypot(z.cust.x-m.x,z.cust.y-m.y)/105+30;
+      G.pops.push({x:p.x,y:p.y-46,t:0,txt:z.icon+' Got it!'});toast('Got the order! '+z.icon+' Off to '+z.cust.name);missionUI();return;}
+    const early=z.tLeft>0,pay=early?6:4;G.stars+=pay+(early?3:0);
+    toast(early?'Delivered! \u{1F60B} +6 \u2B50':'Yummy! Thanks! \u{1F60B} +4 \u2B50');
+    if(early)G.pops.push({x:p.x,y:p.y-46,t:0,txt:'Tip! +3 \u2B50'});
+    G.zwave={x:z.cust.x,y:z.cust.y-38,t:0,look:{t:'plain',c:'#2fbf71',c2:'#fff',sk:'#e0ac80',hr:'#2a1a14'}};
+    $('hudStars').textContent=G.stars;nextMission();return;
+  }
   if(p.type==='bus'&&G.phase==='toStop'){
     const n=2+((Math.random()*3)|0);G.kids+=n;m.cleared=true;
     for(const k of m.kids)G.board.push({x:m.sx+k.dx,y:m.sy+k.dy,t:-Math.random()*.25,look:k.look,ph:k.ph});
@@ -589,6 +641,11 @@ function updateBoard(dt){
   for(const k of G.board){k.t+=dt;if(k.t>0){const f=Math.min(1,k.t/.8);k.x+=(p.x-k.x)*Math.min(1,dt*4+f*.1);k.y+=(p.y-k.y)*Math.min(1,dt*4+f*.1)}}
   G.board=G.board.filter(k=>k.t<.8);
   for(const q of G.pops)q.t+=dt;G.pops=G.pops.filter(q=>q.t<1.4);
+}
+function drawCust(x,y,look,happy){
+  drawFig(x,y,Math.PI/2,1.9,look,0,true);
+  g.font='900 15px Nunito,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  if(happy){g.fillText('\u{1F60B}',x,y-24);g.fillText('\u2764\uFE0F',x+17,y-30-Math.sin(G.t*6)*2)}else g.fillText('\u{1F44B}',x,y-24);
 }
 function drawBoard(){
   for(const k of G.board){if(k.t<0)continue;const h=Math.sin(k.t*14)*.25;drawFig(k.x,k.y,Math.atan2(G.p.y-k.y,G.p.x-k.x),1.5*(1-k.t/.8*.6)*(1+Math.abs(h)),k.look,Math.sin(k.t*30)*3,false)}
@@ -908,6 +965,8 @@ function updateAI(dt){
 function update(dt){
   G.t+=dt;G.bumpT-=dt;G.bumpCd-=dt;G.honkT-=dt;
   updatePlayer(dt);updateAI(dt);updateDecor(dt);updateRP(dt);updateBoard(dt);
+  if(G.zom&&G.p.type==='zomato'&&G.zom.phase==='drop'){const z=G.zom;z.tLeft=Math.max(0,z.tLeft-dt);const f=z.tLeft/z.tTot,e=$('zFill');e.style.width=(f*100).toFixed(1)+'%';e.style.background=f>.5?'#2fbf71':f>.2?'#ffb703':'#ff8fba';}
+  if(G.zwave)G.zwave.t+=dt;
   const p=G.p,t=VEH[p.type];
   for(let i=0;i<G.starsL.length;i++){const s=G.starsL[i];if(Math.hypot(s.x-p.x,s.y-p.y)<38){G.stars++;$('hudStars').textContent=G.stars;ding();G.starsL[i]=spawnStar();for(let k=0;k<8;k++){const a=Math.random()*TAU;G.parts.push({x:s.x,y:s.y,vx:Math.cos(a)*120,vy:Math.sin(a)*120,life:.5,c:'#ffc83d',r:3})}}}
   const m=G.mission,dist=Math.hypot(m.x-p.x,m.y-p.y);
@@ -1287,6 +1346,48 @@ function drawPlace(b){
     sh(gx-62,y+h-52,124,20);g.fillStyle='#4a5a35';g.fillRect(gx-62,y+h-48,124,20);g.fillStyle='#6f7f55';g.fillRect(gx-62,y+h-52,124,20);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(gx-62,y+h-52,124,3);
     label('OLIVE COUNTY',gx,y+h-41,'#fff',15);
     break;}
+  case'dhaba':case'pizza':{
+    const dh=b.kind==='dhaba';
+    g.fillStyle=dh?'#e6d3a8':'#e9e2d3';g.fillRect(x,y,w,h);
+    if(dh){g.fillStyle='rgba(150,110,60,.12)';for(let k=0;k<14;k++){circ(g,x+((k*71)%w),y+((k*47+40)%h),16);g.fill();}}
+    else{g.fillStyle='rgba(200,60,60,.07)';for(let k=0;k<w;k+=24)g.fillRect(x+k,y,12,h);}
+    /* building */
+    const bh=h*.34;
+    sh(x+6,y+6,w-12,bh);g.fillStyle=dh?'#8a3a2a':'#a8202d';g.fillRect(x+6,y+14,w-12,bh);
+    if(dh){g.fillStyle='#c8553d';g.fillRect(x+6,y+6,w-12,bh);g.strokeStyle='rgba(90,25,15,.5)';g.lineWidth=2;for(let k=0;k<w-12;k+=11){g.beginPath();g.moveTo(x+6+k,y+6);g.lineTo(x+6+k,y+6+bh);g.stroke();}
+      g.fillStyle='rgba(255,255,255,.14)';g.fillRect(x+6,y+6,w-12,6);}
+    else{for(let k=0;k<12;k++){g.fillStyle=k%2?'#fff':'#e63946';g.fillRect(x+6+k*(w-12)/12,y+6,(w-12)/12,bh);}g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x+6,y+6+bh-6,w-12,6);}
+    g.fillStyle=dh?'#1f4d2b':'#1d2b44';rr(g,x+w*.2,y+6+bh*.32,w*.6,bh*.4,6);g.fill();
+    label(dh?'DHABA JUNCTION':'PIZZA CORNER',cx,y+6+bh*.52,'#ffe9a8',dh?17:18);
+    const ty=y+6+bh+16;
+    /* tables, umbrellas */
+    const um=(ux,uy,c1,c2)=>{g.fillStyle='rgba(0,0,0,.18)';circ(g,ux+4,uy+5,20);g.fill();for(let k=0;k<8;k++){g.fillStyle=k%2?c1:c2;g.beginPath();g.moveTo(ux,uy);g.arc(ux,uy,19,k*Math.PI/4,(k+1)*Math.PI/4);g.closePath();g.fill();}g.fillStyle='#5b4636';circ(g,ux,uy,2.2);g.fill();};
+    if(dh){
+      [[x+22,ty],[x+w/2-26,ty+8],[x+22,ty+64]].forEach(q=>{ /* charpai cots */
+        g.fillStyle='rgba(0,0,0,.18)';rr(g,q[0]+3,q[1]+4,52,30,3);g.fill();g.fillStyle='#8a5a2b';rr(g,q[0],q[1],52,30,3);g.fill();g.fillStyle='#d9b77a';rr(g,q[0]+4,q[1]+4,44,22,2);g.fill();
+        g.strokeStyle='rgba(120,80,30,.6)';g.lineWidth=1;for(let k=1;k<7;k++){g.beginPath();g.moveTo(q[0]+4+k*44/7,q[1]+4);g.lineTo(q[0]+4+k*44/7,q[1]+26);g.stroke();}for(let k=1;k<4;k++){g.beginPath();g.moveTo(q[0]+4,q[1]+4+k*5.5);g.lineTo(q[0]+48,q[1]+4+k*5.5);g.stroke();}});
+      g.fillStyle='#b5651d';rr(g,x+w/2-22,ty+46,44,16,3);g.fill();g.fillStyle='#fff';circ(g,x+w/2-8,ty+54,4);g.fill();g.fillStyle='#ffb703';circ(g,x+w/2+8,ty+54,4);g.fill();
+      um(x+w-60,ty+14,'#ff8a00','#fff');um(x+w-58,ty+86,'#2fbf71','#fff');
+      /* tandoor */
+      const tx=x+w-36,tyy=y+h-44;g.fillStyle='rgba(0,0,0,.22)';circ(g,tx+3,tyy+4,22);g.fill();g.fillStyle='#8c4a2b';circ(g,tx,tyy,22);g.fill();g.fillStyle='#a85d38';circ(g,tx,tyy,17);g.fill();
+      const fg=g.createRadialGradient(tx,tyy,2,tx,tyy,11);fg.addColorStop(0,'#fff3a0');fg.addColorStop(.5,'#ff9f1c');fg.addColorStop(1,'#d62828');g.fillStyle=fg;circ(g,tx,tyy,11);g.fill();
+      g.fillStyle='rgba(180,180,190,.5)';circ(g,tx+8,tyy-18,5);g.fill();circ(g,tx+13,tyy-27,4);g.fill();
+      /* parked truck-ish rickshaw */
+      drawCarMini(x+40,y+h-24,'#ff8a00',0,2);drawCarMini(x+100,y+h-24,'#2f80ed',0,2);
+    }else{
+      [[x+26,ty+10],[x+w/2,ty+14],[x+26,ty+76],[x+w/2,ty+80]].forEach((q,k)=>{ /* checkered tables under umbrellas */
+        um(q[0]+16,q[1]+16,k%2?'#2fbf71':'#e63946','#fff');g.fillStyle='rgba(255,255,255,.0)';});
+      [[x+26,ty+10],[x+w/2,ty+14],[x+26,ty+76],[x+w/2,ty+80]].forEach(q=>{g.fillStyle='#fff';circ(g,q[0]+16,q[1]+16,6);g.fill();g.fillStyle='#e63946';circ(g,q[0]+16,q[1]+16,3.2);g.fill();});
+      /* pizza oven: brick dome with a glowing mouth */
+      const ox=x+w-48,oy=y+h-52;g.fillStyle='rgba(0,0,0,.22)';circ(g,ox+4,oy+5,30);g.fill();
+      const dg=g.createRadialGradient(ox-8,oy-8,3,ox,oy,30);dg.addColorStop(0,'#d98862');dg.addColorStop(1,'#8e3b24');g.fillStyle=dg;circ(g,ox,oy,30);g.fill();
+      g.strokeStyle='rgba(60,15,5,.35)';g.lineWidth=1;for(let k=-3;k<=3;k++){g.beginPath();g.arc(ox,oy,30-Math.abs(k)*0+0,0,0);g.stroke();g.beginPath();g.moveTo(ox-28,oy+k*8);g.lineTo(ox+28,oy+k*8);g.stroke();}
+      g.fillStyle='#2a1208';g.beginPath();g.arc(ox,oy+12,11,Math.PI,0);g.lineTo(ox+11,oy+22);g.lineTo(ox-11,oy+22);g.fill();g.fillStyle='#ff9f1c';g.beginPath();g.arc(ox,oy+16,6,Math.PI,0);g.fill();
+      /* big pizza on the path + delivery scooter */
+      g.fillStyle='#f2c26b';circ(g,x+w-110,y+h-34,16);g.fill();g.fillStyle='#e63946';circ(g,x+w-110,y+h-34,12);g.fill();g.fillStyle='#fff3c4';circ(g,x+w-110,y+h-34,9);g.fill();g.fillStyle='#c1121f';for(let k=0;k<5;k++)circ(g,x+w-110+Math.cos(k*1.3)*5,y+h-34+Math.sin(k*1.3)*5,1.8),g.fill();
+      drawCarMini(x+40,y+h-24,'#e23744',0,2);
+    }
+    break;}
   case'colony':{
     g.fillStyle='#d7d3c6';g.fillRect(x,y,w,h);
     /* internal roads: a cross, entering through the gate at the bottom */
@@ -1509,14 +1610,19 @@ function render(){
   FX.t=G.t;
   for(const a of G.ai){if(!vis(a.x-70,a.y-70,140,140))continue;
     FX.blink=0;if(a.nd!==a.d&&!a.dying){const al=(roadX(a.jx)-a.x)*a.d[0]+(roadY(a.jy)-a.y)*a.d[1];if(al<175){const cr=a.d[0]*a.nd[1]-a.d[1]*a.nd[0];FX.blink=cr>0?1:cr<0?-1:0}}
-    g.save();g.translate(a.x,a.y);g.rotate(a.a);if(a.alpha<1)g.globalAlpha=Math.max(0,a.alpha);drawVehicle(g,a.type,a.color,a.drv,a.v<5,a.code,FX);g.restore();}
+    g.save();g.translate(a.x,a.y);g.rotate(a.a);if(a.alpha<1)g.globalAlpha=Math.max(0,a.alpha);drawVehicle(g,a.zom?'zomato':a.type,a.color,a.drv,a.v<5,a.code,FX);g.restore();}
   /* player */
   g.save();g.translate(p.x,p.y);g.rotate(p.a);
   if(G.honkT>0){g.strokeStyle='rgba(255,255,255,'+G.honkT*2+')';g.lineWidth=4;for(let k=1;k<=3;k++){g.beginPath();g.arc(0,-t.l/2,10+k*(.4-G.honkT)*90+8,-2.2,-.94);g.stroke();}}
-  FX.blink=0;drawVehicle(g,p.type,p.color,p.drv,p.brake,'J2F',FX);g.restore();
+  FX.blink=0;drawVehicle(g,p.type,p.color,p.drv,p.brake,'J2F',FX);
+  if(p.type==='zomato'&&G.zom&&G.zom.phase==='drop'){g.font='11px Nunito,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(G.zom.icon,0,VEH.zomato.l/2-10.5)}
+  g.restore();
   for(const q of G.rp){if(!vis(q.x-20,q.y-30,40,50))continue;drawRP(q)}
   for(const q of G.rp){if(q.bt>0&&vis(q.x-30,q.y-40,60,50))drawBubble(q)}
   drawBoard();
+  {const z=G.zom,w=G.zwave;
+   if(z&&G.p.type==='zomato'&&z.phase==='drop'&&vis(z.cust.x-30,z.cust.y-60,60,60))drawCust(z.cust.x,z.cust.y-38,{t:'plain',c:'#2fbf71',c2:'#fff',sk:'#e0ac80',hr:'#2a1a14'},false);
+   if(w&&w.t<3.5&&vis(w.x-30,w.y-30,60,60))drawCust(w.x,w.y,w.look,true);}
   for(const q of G.parts){g.globalAlpha=clamp(q.life,0,1);g.fillStyle=q.c;g.fillRect(q.x-q.r/2,q.y-q.r/2,q.r+2,q.r+2)}g.globalAlpha=1;
   const m=G.mission,dx=m.x-p.x,dy=m.y-p.y,dist=Math.hypot(dx,dy);
   if(dist>170){g.save();g.translate(p.x,p.y);g.rotate(Math.atan2(dx,-dy));const ro=t.l/2+46+Math.sin(G.t*6)*4;
@@ -1534,7 +1640,7 @@ function buildMini(){
   for(let j=0;j<=M;j++)k.fillRect((roadX(0)-RW/2)*sx,(roadY(j)-rwH(j)/2)*sy,(N*CELL+RW)*sx,rwH(j)*sy);
   k.fillStyle='#4b5059';k.fillRect(0,EL0*sy,380,(EL1-EL0)*sy);
   const col={highrise:'#9fb8cc',hospital:'#ffffff',school2:'#8ecae6',college:'#cdb4db',school:'#ffd23f',mall:'#4f9fd6',towers:'#9fb8cc',habitat:'#d98f6b',park:'#3aa356',market:'#e8a54a',icecream:'#ff8fba',house:'#e6dcc6',
-    bigpark:'#1f9d55',metro:'#1e6fd9',petrol:'#2fbf71',police:'#34527a',fire:'#e63946',dairy:'#7fb6ff',temple:'#ff9f1c',sports:'#0a3f94',carstudio:'#14b8c4',society:'#8a9a5b',colony:'#c0623f'};
+    bigpark:'#1f9d55',metro:'#1e6fd9',petrol:'#2fbf71',police:'#34527a',fire:'#e63946',dairy:'#7fb6ff',temple:'#ff9f1c',sports:'#0a3f94',carstudio:'#14b8c4',society:'#8a9a5b',colony:'#c0623f',dhaba:'#c8553d',pizza:'#e63946'};
   for(const b of blocks){k.fillStyle=col[b.kind];k.fillRect(b.x*sx,b.y*sy,b.w*sx,b.h*sy);}
   miniBg=c;
 }
@@ -1543,6 +1649,7 @@ function drawMini(){
   const k=miniCtx,sx=380/W,sy=320/H;k.drawImage(miniBg,0,0);
   const m=G.mission;k.fillStyle='rgba(230,57,70,.4)';k.beginPath();k.arc(m.x*sx,m.y*sy,12+Math.sin(G.t*6)*3,0,TAU);k.fill();
   k.fillStyle='#e63946';k.strokeStyle='#fff';k.lineWidth=3;k.beginPath();k.arc(m.x*sx,m.y*sy,7,0,TAU);k.fill();k.stroke();
+  if(G.p.type==='zomato'&&G.zom){const pk=G.zom.phase==='pick';k.fillStyle=pk?'#ff8a00':'#2fbf71';k.strokeStyle='#fff';k.lineWidth=2.5;k.beginPath();k.arc(m.x*sx,m.y*sy,9,0,TAU);k.fill();k.stroke();k.fillStyle='#fff';k.font='900 11px Nunito,Arial,sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText(pk?'P':'D',m.x*sx,m.y*sy+.5);}
   if(G.p.type==='bus'&&G.trip&&G.phase==='toStop'){k.font='900 11px Nunito,Arial,sans-serif';k.textAlign='center';k.textBaseline='middle';
     for(let i2=G.trip.idx;i2<G.trip.stops.length;i2++){const st=G.trip.stops[i2],nx=i2===G.trip.idx,r=nx?10+Math.sin(G.t*6)*2.5:8;
       k.fillStyle=nx?'#e63946':'#2f80ed';k.strokeStyle='#fff';k.lineWidth=2.5;k.beginPath();k.arc(st.x*sx,st.y*sy,r,0,TAU);k.fill();k.stroke();k.fillStyle='#fff';k.fillText(String(i2+1),st.x*sx,st.y*sy+.5);}}
