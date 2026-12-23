@@ -614,7 +614,7 @@ function startGame(){
   const drv=DRIVERS.find(d=>d.id===sel.drv);
   G={p:{x:roadX(3),y:roadY(3),a:Math.PI/2,v:0,type:sel.veh,color:sel.color,drv,brake:false},
      easy:sel.easy,name:(sel.name.trim()||drv.def),stars:0,kids:0,delivered:0,ai:[],starsL:[],parts:[],mission:null,lastPlace:null,phase:'go',honkT:0,t:0,
-     cam:{x:roadX(3),y:roadY(3)},bumpT:0,bumpCd:0,snap:null,prog:{x:roadX(3),y:roadY(3),t:0},wedge:0,elev:[],peds:[],xw:[],trainT:0,rp:[],pedBumps:0,pbCd:0,bumpTimes:[],careCd:0,niceCd:0,board:[],pops:[],trip:null,zom:null,zwave:null,dust:[]};
+     cam:{x:roadX(3),y:roadY(3)},bumpT:0,bumpCd:0,snap:null,prog:{x:roadX(3),y:roadY(3),t:0},wedge:0,elev:[],peds:[],xw:[],trainT:0,rp:[],pedBumps:0,pbCd:0,bumpTimes:[],hitHold:0,lastHit:null,careCd:0,niceCd:0,board:[],pops:[],trip:null,zom:null,zwave:null,dust:[]};
   resize();applyView();
   for(let i=0;i<38;i++)G.ai.push(newAI(true));
   for(let i=0;i<34;i++)G.starsL.push(spawnStar());
@@ -768,7 +768,7 @@ function updateDecor(dt){
   }
   {const p=G.p,fast=Math.abs(p.v)>30;
    for(const pd of G.peds){const o=pd.off||0;let tgt=0;
-     if(fast){const b=pd.b,x=pd.side?b.x+b.w-9:b.x+9,y=b.y+20+pd.t*(b.h-40),dx=x-p.x,dy=y-p.y;if(dx<55&&dx>-55&&dy<55&&dy>-55)tgt=18;}
+     if(fast){const b=pd.b,x=pd.side?b.x+b.w-9:b.x+9,y=b.y+20+pd.t*(b.h-40),dx=x-p.x,dy=y-p.y;if(dx<55&&dx>-55&&dy<55&&dy>-55&&(pd.side?-1:1)*Math.sin(p.a)*p.v<Math.abs(p.v)*.35)tgt=18;}
      pd.off=tgt>o?Math.min(tgt,o+dt*90):Math.max(tgt,o-dt*20);}}
   for(const e of G.elev){e.x+=e.v*dt;if(e.x>W+80)e.x=-80;else if(e.x<-80)e.x=W+80}
   G.trainT+=dt;
@@ -791,7 +791,7 @@ function makeRP(kind,anywhere){
   const col=t==='aunty'?SAREE[(Math.random()*6)|0]:t==='kurta'?['#ff8a00','#17a2b8','#8e5cf0','#f4d03f','#e63946'][(Math.random()*5)|0]:PEDCOL[(Math.random()*8)|0];
   const dir=Math.random()<.5?1:-1;
   const q={kind,rv:r.rv,rc:r.rc,hw:r.hw,s,smin:r.s0,smax:r.s1,u:0,dir,ld:Math.random()<.5?1:-1,sp:kind==='cross'?24+Math.random()*10:14+Math.random()*6,
-    st:'walk',tm:0,du:0,band:false,bub:'',bt:0,hop:0,spin:0,cd:0,ph:Math.random()*6,age:0,hd:0,x,y,
+    st:'walk',alert:Math.random()<.3,tm:0,du:0,band:false,bub:'',bt:0,hop:0,spin:0,cd:0,ph:Math.random()*6,age:0,hd:0,x,y,
     look:{t,c:col,c2:t==='kid'?['#ff5c8a','#2f80ed','#ffc83d'][(Math.random()*3)|0]:t==='balloon'?['#ff3b5c','#3b9cff','#ffd23f'][(Math.random()*3)|0]:t==='aunty'?'#7a4a2a':'#fff',
       sk:sk[(Math.random()*4)|0],hr:hr[(Math.random()*4)|0]}};
   q.u=kind==='cross'?-dir*(q.hw+9):(Math.random()<.5?1:-1)*(q.hw-14);
@@ -811,19 +811,48 @@ function rpFlee(q,du,txt){q.st='flee';q.du=du;q.bub=txt;q.bt=1.1;q.hop=.3;}
 function rpBoing(){tone(240,.3,'sine',.14,0,640);tone(640,.18,'sine',.08,.22,360);}
 /* road-safety lesson: a hit knocks the person over (cartoon style), they lie dizzy, get up with a plaster and RUN away */
 const HURT_SPEED=15;/* only tiny nudges stay a gentle sidestep */
-const T_AIR=.5,T_LIE=1.3,T_UP=.4,RUN_SPEED=102;
+const T_AIR=.5,T_LIE=1.6,T_UP=.4,RUN_SPEED=102;
 const isHurt=q=>q.st==='knocked'||q.st==='down'||q.st==='getup';
+const HIT_HOLD=2.3;/* the car waits this long after a hit, so the fall is seen and the car does not roll over them */
+/* zebra and footpath people are simple walkers until the car touches them: then they become a full road person */
+function ghostHit(src,x,y,rc,rv,hw,smin,smax){
+  const p=G.p,t=VEH[p.type],fx=Math.sin(p.a),fy=-Math.cos(p.a),dx=x-p.x,dy=y-p.y;
+  if(dx>90||dx<-90||dy>90||dy<-90)return;
+  for(const o of t.pts){if(Math.hypot(dx-fx*o,dy-fy*o)>=t.w/2+7)continue;
+    const q=makeRP('cross',true);
+    Object.assign(q,{src,rv,rc,hw,smin,smax,u:rv?x-rc:y-rc,s:rv?y:x,look:{t:'plain',c:src.c,c2:'#fff',sk:src.sk,hr:src.hr}});
+    rpPos(q);rpHead(q);src.gone=true;G.rp.push(q);return;}
+}
+function ghostHits(pv){
+  if(pv<=HURT_SPEED)return;
+  const p=G.p,sg=p.v<0?-1:1,fx=Math.sin(p.a)*sg;
+  for(const w of G.xw){if(w.gone)continue;
+    const c=xwPath(w),x=c[0]+(c[2]-c[0])*w.t,y=c[1]+(c[3]-c[1])*w.t,a=w.arm;
+    const rv=c[4],R0=rv?roadY:roadX,rw=rv?rwH:rwV,j=rv?w.jy:w.jx,k=a===0||a===3?j-1:j+1;/* the stretch of road this zebra leads to */
+    const e0=R0(Math.min(j,k))+rw(Math.min(j,k))/2+5,e1=R0(Math.max(j,k))-rw(Math.max(j,k))/2-5;
+    ghostHit(w,x,y,rv?roadX(w.jx):roadY(w.jy),rv,(rv?rwV(w.jx):rwH(w.jy))/2,e0,e1);}
+  for(const d of G.peds){if(d.gone||(d.side?-fx:fx)<.35)continue;/* only when the car is really driving up onto the footpath */
+    const b=d.b,i=b.i+(d.side?1:0);
+    ghostHit(d,(d.side?b.x+b.w-9:b.x+9)+(d.side?-1:1)*(d.off||0),b.y+20+d.t*(b.h-40),roadX(i),true,rwV(i)/2,b.y,b.y+b.h);}
+}
+function dropRP(q){q.src.gone=false;if(S3){for(const M_ of [S3.people,S3.rigs]){const m=M_.get(q);if(m){SC.remove(m);M_.delete(q)}}}}
 function ouchSound(){tone(520,.24,'sine',.11,0,250);for(let k=0;k<6;k++)tone(k%2?660:880,.26,'triangle',.05,.35+k*.25);}
 function dustPuff(x,y){for(let k=0;k<12;k++){const a=k/12*TAU+Math.random()*.4,v=28+Math.random()*30;G.dust.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,life:.55+Math.random()*.25,r:2.6+Math.random()*2.4})}}
 function updateDust(dt){for(const d of G.dust){d.t+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=1-dt*3.5;d.vy*=1-dt*3.5}G.dust=G.dust.filter(d=>d.t<d.life);}
 /* kx,ky: world direction the car was travelling; side: which side of the car the person was on */
 function rpHurt(q,kx,ky,side,speed){
-  const dist=34+Math.min(46,speed*.22),nx=-ky*side,ny=kx*side;
-  const tx=q.x+kx*dist+nx*36,ty=q.y+ky*dist+ny*36;
+  /* land ahead of the car and to its side, where the driver can see it */
+  const dist=62+Math.min(36,speed*.16),off=VEH[G.p.type].w/2+26,edge=q.hw+9;
+  const lat=(q.x-G.p.x)*-ky+(q.y-G.p.y)*kx,at=sd=>{const m=sd*off-lat;return[q.x+kx*dist-ky*m,q.y+ky*dist+kx*m]};
+  const uAt=([x,y])=>q.rv?x-q.rc:y-q.rc;
+  let P_=at(side);if(Math.abs(uAt(P_))>edge+6){const o=at(-side);if(Math.abs(uAt(o))<=edge+6)P_=o}
+  const tx=P_[0],ty=P_[1];
   q.st='knocked';q.tm=0;q.z=0;q.hop=0;q.spin=0;q.bt=0;q.band=false;q.v=0;
   q.u0=q.u;q.s0=q.s;
   q.u1=clamp(q.rv?tx-q.rc:ty-q.rc,-(q.hw+9),q.hw+9);q.s1=clamp(q.rv?ty:tx,Math.min(q.smin,q.s)-40,Math.max(q.smax,q.s)+40);
   if(q.hw>RW/2&&Math.abs(q.u1)<17)q.u1=q.u1<0?-17:17;/* never land in the median bushes */
+  {const lx=q.rv?q.rc+q.u1:q.s1,ly=q.rv?q.s1:q.rc+q.u1;for(let i=0;i<G.starsL.length;i++){const o=G.starsL[i];if(Math.hypot(o.x-lx,o.y-ly)<75)G.starsL[i]=spawnStar()}}/* no collectable star hiding them */
+  G.hitHold=HIT_HOLD;G.lastHit=q;
   q.kx=kx;q.ky=ky;q.hd=Math.atan2(-ky,-kx);/* faces the car, so they fall on their back */
   G.stars=Math.max(0,G.stars-2);$('hudStars').textContent=G.stars;
   ouchSound();setTimeout(()=>{if(running)toast('Ouch! Drive slowly near people \u{1F691} \u22122 \u2B50')},1100);
@@ -831,12 +860,19 @@ function rpHurt(q,kx,ky,side,speed){
 function rpRunStart(q){
   const p=G.p,cu=q.rv?p.x-q.rc:p.y-q.rc,cs=q.rv?p.y:p.x;
   q.st='run';q.tm=0;q.ft=0;q.du=(q.u-cu)>=0?1:-1;q.ld=(q.s-cs)>=0?1:-1;
-  if((q.ld>0?q.smax-q.s:q.s-q.smin)<110)q.ld=-q.ld;
-  q.bub=['Aaah!','Run!','Bachao!'][(Math.random()*3)|0];q.bt=1.5;
+  const al=q.rv?q.ky:q.kx;
+  if(Math.abs(al)>.6){/* run on down the road ahead of the car, past the next crossing if need be */
+    const R0=q.rv?roadY:roadX,n=q.rv?M:N,lo=R0(0)+30,hi=R0(n)-30;q.ld=al>0?1:-1;
+    if((q.ld>0?hi-q.s:q.s-lo)<200)q.ld=-q.ld;
+    if(q.ld>0)q.smax=clamp(q.s+480,q.smax,Math.max(q.smax,hi));else q.smin=clamp(q.s-480,Math.min(q.smin,lo),q.smin);
+  }else if((q.ld>0?q.smax-q.s:q.s-q.smin)<110)q.ld=-q.ld;
+  q.rt=(q.ld>0?q.smax-q.s:q.s-q.smin)>150?1.3:0;/* sprint down the road first, then off to the footpath */
+  q.bub=['Aaah!','Run!','Bachao!'][(Math.random()*3)|0];q.bt=1.8;
 }
 function rpRun(q,dt){
   q.tm+=dt;const edge=q.hw+9;let vu=0,vs=0;
-  if(q.du*q.u<edge){vu=q.du*RUN_SPEED*.88;vs=q.ld*RUN_SPEED*.48}
+  if(q.tm<q.rt&&q.du*q.u<edge){vs=q.ld*RUN_SPEED;vu=q.du*RUN_SPEED*.12}
+  else if(q.du*q.u<edge){vu=q.du*RUN_SPEED*.88;vs=q.ld*RUN_SPEED*.48}
   else{q.ft+=dt;vs=q.ld*(q.ft<2.4?RUN_SPEED:RUN_SPEED+(18-RUN_SPEED)*Math.min(1,(q.ft-2.4)/.9));}
   q.u+=vu*dt;q.s+=vs*dt;if(q.du*q.u>edge)q.u=q.du*edge;
   if(q.s>q.smax+40){q.s=q.smax+40;q.ld=-1}else if(q.s<q.smin-40){q.s=q.smin-40;q.ld=1}
@@ -850,6 +886,7 @@ function updateRP(dt){
   const p=G.p,pfx=Math.sin(p.a),pfy=-Math.cos(p.a),pv=Math.abs(p.v),sg=p.v<0?-1:1,pt=VEH[p.type];
   G.pbCd-=dt;
   let nice=false;
+  ghostHits(pv);
   for(const q of G.rp){
     q.ph+=dt*(q.st==='run'?19*clamp((q.v||0)/RUN_SPEED,.4,1):q.st==='flee'?14:7);q.age+=dt;q.cd-=dt;
     if(q.bt>0)q.bt-=dt;if(q.hop>0)q.hop-=dt;
@@ -858,8 +895,10 @@ function updateRP(dt){
       const dx=q.x-p.x,dy=q.y-p.y;let th=false;
       if(dx<150&&dx>-150&&dy<150&&dy>-150){
         const d=Math.hypot(dx,dy);
-        if(d<110&&pv>15&&(dx*pfx+dy*pfy)*sg>d*.5)th=true;
-        else if(d<60&&pv>40)th=true;
+        /* some people watch the road and jump away early, the rest only move if she beeps */
+        const f_=(dx*pfx+dy*pfy)*sg;
+        if(G.honkT>0&&f_>0)th=true;
+        else if(q.alert&&((d<110&&pv>15&&f_>d*.5)||(d<60&&pv>40)))th=true;
       }
       if(!th){for(const a of G.ai){if(a.dying)continue;const dx2=q.x-a.x,dy2=q.y-a.y;if(dx2<60&&dx2>-60&&dy2<60&&dy2>-60&&a.v>40&&dx2*dx2+dy2*dy2<3600){th=true;break}}}
       if(th)rpFlee(q,q.u>=0?1:-1,Math.random()<.5?'!':'Eek!');
@@ -879,7 +918,7 @@ function updateRP(dt){
             if(fast){const side=((q.x-p.x)*-pfy+(q.y-p.y)*pfx)>=0?1:-1;rpHurt(q,pfx*sg,pfy*sg,side,pv);}
             else{q.u=clamp(carU+du*(rad+10),-(q.hw+9),q.hw+9);rpPos(q);rpFlee(q,du,Math.random()<.5?'Hey!':'Oops!');q.spin=du*6;q.hop=.35;rpBoing();}
             q.cd=1.5;G.pedBumps++;G.bumpTimes.push(G.t);
-            if(G.pbCd<=0){p.v*=fast?.45:.6;G.pbCd=1}
+            if(G.pbCd<=0){p.v*=fast?.12:.6;G.pbCd=1}
             let n=0;for(const t of G.bumpTimes)if(G.t-t<20)n++;
             if(n>=3&&G.t>G.careCd){G.careCd=G.t+30;G.bumpTimes.length=0;G.careAt=G.t+(fast?2.8:0)}
             break;}}
@@ -902,11 +941,12 @@ function updateRP(dt){
       case'shake':q.tm-=dt;if(q.tm<=0){q.st='leave';q.tm=0}break;
       case'leave':
         q.s+=q.ld*18*dt;if(q.s>q.smax){q.s=q.smax;q.ld=-1}else if(q.s<q.smin){q.s=q.smin;q.ld=1}
-        q.tm+=dt;if(q.tm>4&&offscreen(q.x,q.y,60))Object.assign(q,makeRP(q.kind,false));
+        q.tm+=dt;if(q.tm>4&&offscreen(q.x,q.y,60)){if(q.src)q.dead=true;else Object.assign(q,makeRP(q.kind,false))}
         break;
     }
     rpPos(q);rpHead(q);
   }
+  for(let i=G.rp.length-1;i>=0;i--)if(G.rp[i].dead){dropRP(G.rp[i]);G.rp.splice(i,1)}
   updateDust(dt);
   if(G.careAt&&G.t>=G.careAt){G.careAt=0;toast('Careful! Slow down near people \u{1F6B6}')}
   if(nice&&G.t>G.niceCd){G.niceCd=G.t+10;G.stars++;$('hudStars').textContent=G.stars;ding();toast('Nice! You let them cross \u2B50')}
@@ -1021,7 +1061,8 @@ function updatePlayer(dt){
   else if(!keys.down){p.v-=Math.sign(p.v)*Math.min(Math.abs(p.v),95*dt);}
   if(keys.down)p.v-=(p.v>0?t.acc*2.4:t.acc*.9)*dt;
   p.v=clamp(p.v,-t.max*.35,t.max*(G.easy?.72:1));
-  p.brake=!!keys.down&&p.v>5;
+  if(G.hitHold>0){G.hitHold-=dt;p.v=clamp(p.v,-20,6);G.prog.t=0;G.prog.x=p.x;G.prog.y=p.y;G.wedge=0}
+  p.brake=(!!keys.down&&p.v>5)||G.hitHold>0;
   const steer=(keys.right?1:0)-(keys.left?1:0);
   if(G.easy&&!steer&&p.v>25)laneAssist(p,dt,t);
   p.a+=steer*t.turn*clamp(p.v/(t.max*.3),-1,1)*dt;
@@ -1082,7 +1123,7 @@ function updateAI(dt){
       }
     }
     let pedB=false;
-    if(a.pig>0)a.pig-=dt;else for(const q of G.rp){if(!isHurt(q)&&(q.kind!=='cross'||q.st!=='walk'))continue;const dx=q.x-a.x,dy=q.y-a.y;if(dx>75||dx<-75||dy>75||dy<-75)continue;const f=dx*fx+dy*fy,s2=Math.abs(dx*fy-dy*fx);if(f>0&&f<70&&s2<24){pedB=true;break}}
+    if(a.pig>0)a.pig-=dt;else for(const q of G.rp){if(!isHurt(q)&&q.st!=='run'&&(q.kind!=='cross'||q.st!=='walk'))continue;const dx=q.x-a.x,dy=q.y-a.y;if(dx>75||dx<-75||dy>75||dy<-75)continue;const f=dx*fx+dy*fy,s2=Math.abs(dx*fy-dy*fx);if(f>0&&f<70&&s2<24){pedB=true;break}}
     if(pedB){a.pw+=dt;target=0;if(a.pw>6){a.pig=4;a.pw=0}}else a.pw=Math.max(0,a.pw-dt*2);
     if(a.pause>0){a.pause-=dt;target=0}
     if(blocked)target=0;
@@ -1742,9 +1783,9 @@ function render(){
     g.fillStyle='rgba(29,43,68,.88)';rr(g,cx-tw/2,cy-16,tw,32,12);g.fill();g.fillStyle='#fff';g.fillText(b.name,cx,cy+1);
   }
   /* pedestrians */
-  for(const pd of G.peds){const b=pd.b;if(!vis(b.x-10,b.y,b.w+20,b.h))continue;
+  for(const pd of G.peds){const b=pd.b;if(pd.gone||!vis(b.x-10,b.y,b.w+20,b.h))continue;
     drawPed((pd.side?b.x+b.w-9:b.x+9)+(pd.side?-1:1)*(pd.off||0),b.y+20+pd.t*(b.h-40),pd.dir>0?Math.PI/2:-Math.PI/2,pd.c,pd.sk,pd.hr,pd.ph);}
-  for(const w of G.xw){const q=xwPath(w);const x=q[0]+(q[2]-q[0])*w.t,y=q[1]+(q[3]-q[1])*w.t;if(!vis(x-10,y-10,20,20))continue;
+  for(const w of G.xw){if(w.gone)continue;const q=xwPath(w);const x=q[0]+(q[2]-q[0])*w.t,y=q[1]+(q[3]-q[1])*w.t;if(!vis(x-10,y-10,20,20))continue;
     const hd=Math.atan2(q[3]-q[1],q[2]-q[0])+(w.dir<0?Math.PI:0);drawPed(x,y,hd,w.c,w.sk,w.hr,w.ph);}
   /* stars */
   for(const q of G.starsL){if(!vis(q.x-20,q.y-20,40,40))continue;const bob=Math.sin(G.t*4+q.ph)*3;
@@ -2879,10 +2920,17 @@ function render3D(dt){
   const asp=VW/VH;let fov=(driver?66:58)+12*sf;if(asp<1.2)fov=Math.min(92,fov*(1+(1.2-asp)*.45));
   S3.fov+=(fov-S3.fov)*(snap?1:Math.min(1,dt*3));
   if(Math.abs(CAM.fov-S3.fov)>.05||CAM.aspect!==asp||CAM.near!==(driver?1:4)){CAM.fov=S3.fov;CAM.aspect=asp;CAM.near=driver?1:4;CAM.updateProjectionMatrix()}
+  /* glance towards someone who was just hit, so the fall and the run are seen */
+  const hq=G.lastHit,foc=hq&&(isHurt(hq)||hq.st==='run'&&hq.tm<1.6)&&Math.hypot(hq.x-p.x,hq.y-p.y)<330;
+  if(snap){S3.foc=0;S3.fl=0}
+  S3.foc+=((foc?1:0)-S3.foc)*Math.min(1,dt*(foc?6:2.5));
+  if(foc){S3.fx=hq.x;S3.fz=hq.y}
   if(driver){
     const E=S3.eye,c=Math.cos(p.a),s=Math.sin(p.a);
     CAM.position.set(p.x+E.x*c-E.z*s,E.y+bob,p.y+E.x*s+E.z*c);
-    _v2.set(CAM.position.x+fx*100,E.y-E.pitch*2+bob,CAM.position.z+fz*100);CAM.lookAt(_v2);
+    _v2.set(CAM.position.x+fx*100,E.y-E.pitch*2+bob,CAM.position.z+fz*100);
+    if(S3.foc>.01){const k=S3.foc*.5,ux=S3.fx-CAM.position.x,uz=S3.fz-CAM.position.z,ul=100/Math.max(20,Math.hypot(ux,uz));if(ux*fx+uz*fz>0){_v2.x+=(CAM.position.x+ux*ul-_v2.x)*k;_v2.z+=(CAM.position.z+uz*ul-_v2.z)*k;_v2.y-=k*16}}
+    CAM.lookAt(_v2);
   }else{
     const cfx=Math.sin(S3.camA),cfz=-Math.cos(S3.camA);
     const two=p.type==='bike'||p.type==='zomato',bus=p.type==='bus';
@@ -2891,7 +2939,11 @@ function render3D(dt){
     S3.pull+=(want-S3.pull)*(snap?1:Math.min(1,dt*(want<S3.pull?10:2)));
     const d=dist*S3.pull;
     CAM.position.set(S3.cx-cfx*d,ht+(1-S3.pull)*34+bob,S3.cz-cfz*d);
-    _v2.set(S3.cx+cfx*120,bus?20:11,S3.cz+cfz*120);CAM.lookAt(_v2);
+    _v2.set(S3.cx+cfx*120,bus?20:11,S3.cz+cfz*120);
+    {let w=0;if(foc){w=clamp((hq.x-S3.cx)*-cfz+(hq.y-S3.cz)*cfx,-1,1)*(bus?75:26);if(inSolid(CAM.position.x-cfz*w,CAM.position.y,CAM.position.z+cfx*w))w=0}
+     S3.fl+=(w-S3.fl)*Math.min(1,dt*4);CAM.position.x-=cfz*S3.fl;CAM.position.z+=cfx*S3.fl;
+     if(S3.foc>.01){const k=S3.foc*.55;_v2.x+=(S3.fx-_v2.x)*k;_v2.z+=(S3.fz-_v2.z)*k}}
+    CAM.lookAt(_v2);
   }
   if(G.bumpT>0)CAM.position.x+=Math.sin(G.t*90)*G.bumpT*2.5;
   CAM.rotateZ(S3.lean*(driver?.035:.018));
@@ -2919,9 +2971,9 @@ function render3D(dt){
   /* people */
   const PD=850;
   for(const pd of G.peds){const b=pd.b,x=(pd.side?b.x+b.w-7:b.x+7)+(pd.side?-1:1)*(pd.off||0)*.4,z=b.y+20+pd.t*(b.h-40),m=personFor(pd);
-    if(!near(x,z,PD)){m.visible=false;continue}setPerson(m,lookOf(pd),x,z,pd.dir>0?Math.PI:0,WALK[((G.t*5+pd.ph)|0)&3],1,KERB);m.position.y+=Math.abs(Math.sin(G.t*7+pd.ph))*.7}
+    if(pd.gone||!near(x,z,PD)){m.visible=false;continue}setPerson(m,lookOf(pd),x,z,pd.dir>0?Math.PI:0,WALK[((G.t*5+pd.ph)|0)&3],1,KERB);m.position.y+=Math.abs(Math.sin(G.t*7+pd.ph))*.7}
   for(const w of G.xw){const q=xwPath(w),x=q[0]+(q[2]-q[0])*w.t,z=q[1]+(q[3]-q[1])*w.t,m=personFor(w);
-    if(!near(x,z,PD)){m.visible=false;continue}const hd=Math.atan2((q[2]-q[0])*(w.dir<0?-1:1),-(q[3]-q[1])*(w.dir<0?-1:1));setPerson(m,lookOf(w),x,z,hd,w.dir?WALK[((G.t*6+w.ph)|0)&3]:0,1)}
+    if(w.gone||!near(x,z,PD)){m.visible=false;continue}const hd=Math.atan2((q[2]-q[0])*(w.dir<0?-1:1),-(q[3]-q[1])*(w.dir<0?-1:1));setPerson(m,lookOf(w),x,z,hd,w.dir?WALK[((G.t*6+w.ph)|0)&3]:0,1)}
   let nb=0,nd=0;
   for(const q of G.rp){const m=personFor(q);let r=S3.rigs.get(q);
     if(r&&!rigged(q)){SC.remove(r);S3.rigs.delete(q);r=null}
